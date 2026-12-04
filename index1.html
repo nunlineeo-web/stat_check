@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STAT CHECK | Medication Tracker</title>
+<style>
+:root{--navy:#183650;--blue:#287bb5;--pale:#edf6fc;--bg:#f3f7fa;--ink:#23384a;--muted:#6c7e8e;--line:#dfe8ef;--green:#16845b;--amber:#a96a12;--red:#bd4545}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#17334d,#2878a8);color:#fff;padding:23px max(16px,calc((100% - 1120px)/2))}
+header h1{font-size:27px;margin:0;letter-spacing:1px}header p{margin:6px 0 0;color:#d8e9f5;font-size:13px}
+main{max-width:1120px;margin:20px auto;padding:0 15px 36px}
+.notice{padding:12px 14px;background:#fff7e7;border:1px solid #f0d7a4;border-radius:12px;color:#73551f;font-size:13px;line-height:1.65;margin-bottom:16px}
+.gridstats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:16px}.stat{background:white;border:1px solid var(--line);border-radius:13px;padding:14px}.stat small{color:var(--muted)}.stat b{display:block;font-size:26px;margin-top:4px}.stat.wait b{color:var(--amber)}.stat.done b{color:var(--green)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab{background:#e6eef5;color:#34536a}.tab.active{background:var(--navy);color:#fff}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 3px 12px #16365008;margin-bottom:15px}
+h2{font-size:17px;color:var(--navy);margin:0 0 13px}h3{font-size:15px;margin:0 0 8px}
+label{display:block;font-size:13px;font-weight:bold;margin:11px 0 5px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cbd9e4;border-radius:9px;background:#fff;font-size:14px;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #b8d9ef;border-color:var(--blue)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+button{border:0;border-radius:9px;padding:10px 13px;font-weight:bold;cursor:pointer;font-size:13px}.primary{background:var(--blue);color:white}.secondary{background:var(--pale);color:var(--blue)}.green{background:#e8f6ef;color:var(--green)}.amber{background:#fff3df;color:var(--amber)}.red{background:#fff0f0;color:var(--red)}.dark{background:var(--navy);color:white}
+button:disabled{opacity:.45;cursor:not-allowed}
+.patientbox{background:#f1f7fb;border:1px solid #dfebf3;padding:12px;border-radius:10px;margin-top:11px;font-size:13px;line-height:1.7}
+.patientbox strong{color:var(--navy)}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}
+.hidden{display:none!important}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.patientcard,.ordercard{border:1px solid var(--line);border-radius:12px;padding:13px;margin:9px 0}
+.ordercard.newest{border:2px solid var(--blue);background:#f1f8fd;animation:newOrderPulse 1.8s ease-out}
+@keyframes newOrderPulse{0%{box-shadow:0 0 0 5px #287bb533}100%{box-shadow:0 0 0 0 transparent}}
+.cardtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.bedtag{background:#eaf3fa;color:#205c85;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold;white-space:nowrap}
+.meta{font-size:12px;color:var(--muted);line-height:1.7;margin-top:7px}.badge{font-size:11px;padding:4px 8px;border-radius:20px;font-weight:bold;white-space:nowrap}.badge.wait{background:#fff2dc;color:#986016}.badge.done{background:#e5f5ec;color:#176f4d}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{padding:8px 10px;font-size:12px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.toolbar select{max-width:190px}
+.empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}
+.summary{background:#f5f8fb;border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;font-size:13px;line-height:1.7;min-height:55px}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);background:#f7fafc}
+footer{text-align:center;font-size:11px;color:var(--muted);padding:14px}
+@media(max-width:720px){.cards{grid-template-columns:1fr}.row3{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}.gridstats{gap:7px}.stat{padding:10px}.stat b{font-size:22px}}
+</style>
+</head>
+<body>
+<header><h1>STAT CHECK</h1><p>ระบบติดตามคำสั่งยา STAT ตามตัวผู้ป่วย แม้มีการเปลี่ยนเตียง</p></header>
+<main>
+<div class="notice"><b>ต้นแบบสำหรับสาธิตการเรียนรู้เท่านั้น</b><br>
+ข้อมูลทั้งหมดเป็นข้อมูลจำลองและจัดเก็บในเบราว์เซอร์เครื่องนี้ ไม่เชื่อมฐานข้อมูลโรงพยาบาล ไม่ใช่ระบบแจ้งเตือนเบื้องหลัง ห้ามใส่ชื่อหรือ HN จริงในเว็บไซต์สาธารณะ ก่อนให้ยาต้องตรวจสอบตัวผู้ป่วย คำสั่งแพทย์ ประวัติแพ้ยา ขนาดยา วิธีให้ และแนวทางหน่วยงานทุกครั้ง</div>
+<section class="gridstats">
+ <div class="stat"><small>คำสั่งยาทั้งหมด</small><b id="total">0</b></div>
+ <div class="stat wait"><small>รอให้ยา</small><b id="waiting">0</b></div>
+ <div class="stat done"><small>บันทึกให้ยาแล้ว</small><b id="given">0</b></div>
+</section>
+<nav class="tabs">
+ <button class="tab active" data-tab="orders">รายการยา STAT</button>
+ <button class="tab" data-tab="patients">จัดการผู้ป่วย / ย้ายเตียง</button>
+ <button class="tab" data-tab="handover">สรุปส่งเวร</button>
+</nav>
+
+<section id="orders" class="tabpage">
+ <div class="panel">
+  <h2>รายการยา STAT แยกตามเตียงปัจจุบัน</h2>
+  <div class="toolbar">
+   <select id="bedFilter"><option value="all">ทุกเตียง</option></select>
+   <select id="statusFilter"><option value="all">ทุกสถานะ</option><option value="pending">รอให้ยา</option><option value="done">ให้ยาแล้ว</option></select>
+  </div>
+  <div id="orderList"></div>
+ </div>
+<div class="panel">
+  <h2>＋ เพิ่มคำสั่งยา STAT</h2>
+  <div class="row">
+   <div><label for="orderPatientName">ชื่อผู้ป่วย *</label><input id="orderPatientName" placeholder="พิมพ์ชื่อผู้ป่วย"></div>
+   <div><label for="orderHN">HN (ถ้ามี)</label><input id="orderHN" placeholder="เว้นว่างได้ ระบบสร้างรหัสชั่วคราว"></div>
+  </div>
+  <label for="orderBed">หมายเลขเตียง / ตำแหน่ง *</label><input id="orderBed" placeholder="พิมพ์เตียง เช่น 01, 12, ICU-2">
+  <div class="patientbox" id="selectedPatient">กรอกชื่อผู้ป่วยและเลือกเตียงก่อนเพิ่มคำสั่งยา</div>
+  <div class="row">
+   <div><label for="category">ประเภทยา</label><select id="category"></select></div>
+   <div><label for="drug">ชื่อยา</label><select id="drug"></select>
+   <input id="customDrug" class="hidden" style="margin-top:8px" placeholder="พิมพ์ชื่อยาเอง" aria-label="พิมพ์ชื่อยาเอง">
+  </div>
+  </div>
+  <div class="row3">
+   <div><label for="dose">ขนาดยาตามคำสั่ง</label><input id="dose" placeholder="เช่น 500 mg"></div>
+   <div><label for="route">วิธีให้ยา</label><select id="route"><option>IV</option><option>IM</option><option>SC</option><option>PO</option><option>อื่น ๆ</option></select></div>
+   <div><label for="orderTime">เวลารับคำสั่ง</label><input id="orderTime" type="time"></div>
+  </div>
+  <div class="row">
+   <div><label for="orderDate">วันที่รับคำสั่ง (วัน/เดือน/ปี)</label><input id="orderDate" type="date" required></div>
+   <div><label for="dueTime">เวลาที่กำหนดให้ (ถ้ามี)</label><input id="dueTime" type="time"></div>
+   <div><label for="note">หมายเหตุ</label><input id="note" placeholder="รายละเอียดเพิ่มเติม"></div>
+  </div>
+  <button class="primary" style="width:100%;margin-top:15px" id="addOrder">เพิ่มคำสั่งยา</button>
+ </div>
+ </section>
+
+<section id="patients" class="tabpage hidden">
+ <div class="panel">
+  <h2>＋ ลงทะเบียนผู้ป่วยจำลอง</h2>
+  <div class="row">
+   <div><label for="newHN">HN</label><input id="newHN" placeholder="เช่น DEMO-2001"></div>
+   <div><label for="newName">ชื่อผู้ป่วย</label><input id="newName" placeholder="เช่น ผู้ป่วยจำลอง ก"></div>
+  </div>
+  <label for="newBed">กำหนดเตียง</label><select id="newBed"></select>
+  <button class="primary" id="addPatient" style="margin-top:13px">เพิ่มผู้ป่วย</button>
+  <p class="hint">สามารถเพิ่มผู้ป่วยในหน้านี้ได้เช่นกัน แต่หน้าเพิ่มคำสั่งยา STAT สามารถพิมพ์ชื่อและเลือกเตียงได้ทันที</p>
+ </div>
+ <div class="panel">
+  <h2>ย้ายเตียง / เปลี่ยนตำแหน่งผู้ป่วย</h2>
+  <div class="row">
+   <div><label for="transferPatient">เลือกผู้ป่วย</label><select id="transferPatient"></select></div>
+   <div><label for="transferBed">ย้ายไปเตียงใหม่</label><select id="transferBed"></select></div>
+  </div>
+  <div class="patientbox" id="transferInfo">เลือกผู้ป่วยเพื่อดูเตียงปัจจุบัน</div>
+  <button class="amber" id="transferBtn" style="margin-top:12px">ยืนยันการย้ายเตียง</button>
+  <p class="hint">เมื่อย้ายเตียง ระบบจะเปลี่ยนเตียงปัจจุบันของ HN นั้น และรายการยา STAT ที่ยังค้างจะย้ายตามผู้ป่วยไปเตียงใหม่โดยอัตโนมัติ ประวัติการย้ายจะถูกบันทึกไว้ในต้นแบบ</p>
+ </div>
+ <div class="panel"><h2>รายชื่อผู้ป่วยจำลอง</h2><div id="patientList"></div></div>
+</section>
+
+<section id="handover" class="tabpage hidden">
+ <div class="panel">
+  <h2>สรุปยา STAT ที่ยังรอให้</h2>
+  <div id="handoverText" class="summary">ยังไม่มีรายการ</div>
+  <div class="actions"><button class="secondary" id="copyHandover">คัดลอกสรุปส่งเวร</button></div>
+ </div>
+ <div class="panel">
+  <h2>ประวัติการย้ายเตียง</h2>
+  <div id="transferHistory"></div>
+ </div>
+</section>
+<footer>STAT CHECK • Demo prototype • ยึด HN เป็นตัวระบุผู้ป่วย และแสดงเตียงปัจจุบัน</footer>
+</main>
+<script>
+const drugGroups={
+ "ยาแก้ปวด":["Paracetamol","Tramadol","Morphine","Pethidine","Fentanyl"],
+ "ยาฆ่าเชื้อ":["Ceftriaxone","Cefazolin","Ampicillin","Metronidazole","Clindamycin"],
+ "ยาแก้คลื่นไส้อาเจียน":["Metoclopramide","Ondansetron","Dimenhydrinate"],
+ "ยาระบบหัวใจและฉุกเฉิน":["Adrenaline","Atropine","Hydralazine","Labetalol","Furosemide"],
+ "ยาระบบทางเดินหายใจ":["Salbutamol"],
+ "ยาแก้แพ้และสเตียรอยด์":["Chlorpheniramine","Dexamethasone","Hydrocortisone"],
+ "ยาอื่น ๆ":["Omeprazole","Pantoprazole"]
+};
+const $=id=>document.getElementById(id);
+const beds=Array.from({length:20},(_,i)=>String(i+1).padStart(2,"0"));
+let patients=[],orders=[],transfers=[];
+function load(key,fallback){try{return JSON.parse(localStorage.getItem("statCheckV2_"+key))??fallback}catch(e){return fallback}}
+patients=load("patients",[
+ {hn:"DEMO-1001",name:"ผู้ป่วยจำลอง เตียง 01",bed:"01"},
+ {hn:"DEMO-1002",name:"ผู้ป่วยจำลอง เตียง 02",bed:"02"},
+ {hn:"DEMO-1003",name:"ผู้ป่วยจำลอง เตียง 03",bed:"03"}
+]);
+orders=load("orders",[]);transfers=load("transfers",[]);
+function persist(){localStorage.setItem("statCheckV2_patients",JSON.stringify(patients));localStorage.setItem("statCheckV2_orders",JSON.stringify(orders));localStorage.setItem("statCheckV2_transfers",JSON.stringify(transfers));renderAll()}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function opt(sel,value,label){sel.add(new Option(label,value))}
+function fillBeds(sel,includeOccupied=false,excludeHN=null){
+ sel.innerHTML="";
+ if(includeOccupied)opt(sel,"","เลือกเตียง");
+ beds.forEach(b=>{let occupant=patients.find(p=>p.bed===b&&p.hn!==excludeHN);if(includeOccupied&&!occupant)opt(sel,b,"เตียง "+b+" (ว่าง)");else if(!includeOccupied)opt(sel,b,"เตียง "+b);});
+}
+function patientLabel(p){return p.hn+" — "+p.name+" (เตียง "+p.bed+")"}
+function fillPatientSelects(){
+ const main=$("patientSelect"),transfer=$("transferPatient"),oldMain=main.value,oldTrans=transfer.value;
+ main.innerHTML="";transfer.innerHTML="";
+ opt(main,"","-- เลือก HN / ชื่อผู้ป่วย --");opt(transfer,"","-- เลือกผู้ป่วยที่จะย้าย --");
+ patients.forEach(p=>{opt(main,p.hn,patientLabel(p));opt(transfer,p.hn,patientLabel(p))});
+ if(patients.some(p=>p.hn===oldMain))main.value=oldMain;
+ if(patients.some(p=>p.hn===oldTrans))transfer.value=oldTrans;
+}
+function updateOrderPatientPreview(){
+ const hn=$("orderHN").value.trim(),name=$("orderPatientName").value.trim(),bed=$("orderBed").value;
+ const p=patients.find(x=>hn&&x.hn.toLowerCase()===hn.toLowerCase());
+ $("selectedPatient").innerHTML=p
+  ?"<strong>พบผู้ป่วยเดิม:</strong> "+esc(p.name)+"<br><strong>HN:</strong> "+esc(p.hn)+"<br><strong>เตียง:</strong> "+esc(p.bed)+" (เตียงที่เลือกจะถูกใช้ตามข้อมูลผู้ป่วยเดิม)"
+  :(name&&bed?"<strong>ชื่อ:</strong> "+esc(name)+"<br><strong>HN:</strong> "+esc(hn||"ระบบจะสร้างรหัสชั่วคราว")+"<br><strong>เตียง:</strong> "+esc(bed):"กรอกชื่อผู้ป่วยและเลือกเตียงก่อนเพิ่มคำสั่งยา");
+}
+function updateTransferPreview(){
+ const p=patients.find(x=>x.hn===$("transferPatient").value);
+ $("transferInfo").innerHTML=p?"<b>HN:</b> "+esc(p.hn)+"<br><b>ชื่อ:</b> "+esc(p.name)+"<br><b>เตียงปัจจุบัน:</b> "+esc(p.bed):"เลือกผู้ป่วยเพื่อดูเตียงปัจจุบัน";
+ fillBeds($("transferBed"),true,p?.hn||null);
+}
+function refreshBedFilters(){
+ const f=$("bedFilter"),v=f.value;f.innerHTML="";opt(f,"all","ทุกเตียง");beds.forEach(b=>opt(f,b,"เตียง "+b));patients.map(p=>p.bed).filter(b=>!beds.includes(b)).forEach(b=>opt(f,b,"เตียง "+b));f.value=v||"all";
+ fillBeds($("newBed"),true);
+}
+function addOrder(){
+ let name=$("orderPatientName").value.trim(),hn=$("orderHN").value.trim(),bed=$("orderBed").value;
+ if(!name){alert("กรุณาพิมพ์ชื่อผู้ป่วย");$("orderPatientName").focus();return}
+ if(!bed){alert("กรุณาเลือกเตียง");return}
+ const drugName=$("drug").value==="__other__"?$("customDrug").value.trim():$("drug").value;
+ if($("drug").value==="__other__"&&!drugName){alert("กรุณาพิมพ์ชื่อยา");$("customDrug").focus();return}
+ if(!$("dose").value.trim()){alert("กรุณากรอกขนาดยาตามคำสั่ง");return}
+ let p=hn?patients.find(x=>x.hn.toLowerCase()===hn.toLowerCase()):null;
+ if(p){
+  name=p.name;bed=p.bed;
+  $("orderBed").value=bed;
+ }else{
+  if(patients.some(x=>x.bed.toLowerCase()===bed.toLowerCase())){alert("เตียง/ตำแหน่งนี้มีผู้ป่วยอยู่แล้ว กรุณาตรวจสอบก่อน");return}
+  if(!hn)hn="TEMP-"+Date.now();
+  if(patients.some(x=>x.hn.toLowerCase()===hn.toLowerCase())){alert("HN นี้มีในระบบแล้ว กรุณาตรวจสอบ");return}
+  p={hn,name,bed};patients.push(p);
+ }
+ const newOrderId=Date.now()+"-"+Math.random().toString(16).slice(2);
+ orders.unshift({id:newOrderId,hn:p.hn,category:$("category").value,drug:drugName,dose:$("dose").value.trim(),route:$("route").value,orderDate:$("orderDate").value,orderTime:$("orderTime").value,dueTime:$("dueTime").value,note:$("note").value.trim(),status:"pending",createdAt:new Date().toISOString(),givenAt:null});
+ $("orderPatientName").value="";$("orderHN").value="";$("orderBed").value="";$("dose").value="";$("dueTime").value="";$("note").value="";
+ $("customDrug").value="";$("drug").value=($("drug").options[0]?.value||"");updateCustomDrugVisibility();
+ persist();
+ // เน้นรายการล่าสุดและเลื่อนให้เห็นทันทีหลังเพิ่มยา
+ const newestCard=document.querySelector(`[data-order-id="${newOrderId}"]`);
+ if(newestCard){newestCard.classList.add("newest");newestCard.scrollIntoView({behavior:"smooth",block:"center"});}
+}
+function renderOrders(){
+ updateStats();
+ const fb=$("bedFilter").value,fs=$("statusFilter").value;
+ const list=orders.filter(o=>{let p=patients.find(x=>x.hn===o.hn);return p&&(fb==="all"||p.bed===fb)&&(fs==="all"||o.status===fs)});
+ $("orderList").innerHTML=list.length?"":'<div class="empty">ไม่พบรายการยาในตัวกรองนี้</div>';
+ list.forEach(o=>{
+  const p=patients.find(x=>x.hn===o.hn);const div=document.createElement("div");div.className="ordercard";div.dataset.orderId=o.id;
+  div.innerHTML='<div class="cardtop"><div><h3>'+esc(o.drug)+' — '+esc(o.dose)+'</h3><div class="meta">ประเภท: '+esc(o.category)+'<br>HN: '+esc(o.hn)+' · '+esc(p.name)+'<br>เตียงปัจจุบัน: '+esc(p.bed)+' · วิธีให้: '+esc(o.route)+'<br>วันที่รับคำสั่ง: '+esc(o.orderDate||"-")+'<br>รับคำสั่งเวลา: '+esc(o.orderTime||"-")+' · เวลาที่กำหนด: '+esc(o.dueTime||"-")+(o.note?'<br>หมายเหตุ: '+esc(o.note):"")+(o.givenAt?'<br>บันทึกให้ยาแล้ว: '+new Date(o.givenAt).toLocaleString("th-TH"):"")+'</div></div><span class="badge '+(o.status==="done"?"done":"wait")+'">'+(o.status==="done"?"ให้ยาแล้ว":"รอให้ยา")+'</span></div><div class="actions">'+(o.status==="pending"?'<button class="green" data-give="'+esc(o.id)+'">ยืนยันว่าให้ยาแล้ว</button>':'')+'<button class="red" data-del="'+esc(o.id)+'">ลบรายการ</button></div>';
+  $("orderList").appendChild(div);
+ });
+ document.querySelectorAll("[data-give]").forEach(b=>b.onclick=()=>{let o=orders.find(x=>x.id===b.dataset.give);if(o&&confirm("ยืนยันว่าได้ให้ยาตามคำสั่งแก่ผู้ป่วยจริงแล้วใช่หรือไม่?")){o.status="done";o.givenAt=new Date().toISOString();persist()}});
+ document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("ลบรายการยานี้หรือไม่?")){orders=orders.filter(x=>x.id!==b.dataset.del);persist()}});
+}
+function renderPatients(){
+ $("patientList").innerHTML=patients.length?"":'<div class="empty">ยังไม่มีผู้ป่วย</div>';
+ patients.forEach(p=>{let pending=orders.filter(o=>o.hn===p.hn&&o.status==="pending").length;let d=document.createElement("div");d.className="patientcard";d.innerHTML='<div class="cardtop"><div><b>'+esc(p.name)+'</b><div class="meta">HN: '+esc(p.hn)+'<br>เตียงปัจจุบัน: '+esc(p.bed)+'<br>รายการยารอให้: '+pending+' รายการ</div></div><span class="bedtag">เตียง '+esc(p.bed)+'</span></div>'; $("patientList").appendChild(d)});
+}
+function renderHandover(){
+ let pending=orders.filter(o=>o.status==="pending");
+ $("handoverText").textContent=pending.length?pending.map(o=>{let p=patients.find(x=>x.hn===o.hn);return "เตียง "+p.bed+" | "+p.name+" | HN "+p.hn+" | "+o.drug+" "+o.dose+" "+o.route+" | วันที่รับคำสั่ง "+(o.orderDate||"-")+" | เวลา "+(o.orderTime||"-")+(o.dueTime?" | กำหนดให้ "+o.dueTime:"")+(o.note?" | "+o.note:"")}).join("\n"):"ไม่มีรายการยาค้าง";
+ $("transferHistory").innerHTML=transfers.length?transfers.slice().reverse().map(t=>'<div class="meta" style="padding:7px 0;border-bottom:1px solid var(--line)">'+esc(t.hn)+' — '+esc(t.name)+' ย้ายจากเตียง '+esc(t.from)+' ไปเตียง '+esc(t.to)+' · '+new Date(t.at).toLocaleString("th-TH")+'</div>').join(""):'<div class="empty">ยังไม่มีประวัติการย้ายเตียง</div>';
+}
+function updateStats(){
+ // คำนวณจาก orders โดยตรง และอัปเดต DOM ทุกครั้งที่มีการเปลี่ยนแปลง
+ const totalCount=Array.isArray(orders)?orders.length:0;
+ const waitingCount=orders.filter(o=>o && o.status==="pending").length;
+ const givenCount=orders.filter(o=>o && o.status==="done").length;
+ const totalEl=$("total"), waitingEl=$("waiting"), givenEl=$("given");
+ if(totalEl) totalEl.textContent=String(totalCount);
+ if(waitingEl) waitingEl.textContent=String(waitingCount);
+ if(givenEl) givenEl.textContent=String(givenCount);
+}
+function renderAll(){
+ fillPatientSelects();refreshBedFilters();updateOrderPatientPreview();updateTransferPreview();
+ updateStats();
+ renderOrders();renderPatients();renderHandover();
+}
+$("category").innerHTML="";Object.keys(drugGroups).forEach(c=>opt($("category"),c,c));
+function updateDrugs(){
+ let s=$("drug");s.innerHTML="";
+ (drugGroups[$("category").value]||[]).forEach(d=>opt(s,d,d));
+ opt(s,"__other__","อื่น ๆ (พิมพ์ชื่อยาเอง)");
+ updateCustomDrugVisibility();
+}
+function updateCustomDrugVisibility(){
+ const isOther=$("drug").value==="__other__";
+ $("customDrug").classList.toggle("hidden",!isOther);
+ if(!isOther) $("customDrug").value="";
+}
+$("category").onchange=updateDrugs;updateDrugs();
+$("drug").onchange=updateCustomDrugVisibility;
+["orderPatientName","orderHN","orderBed"].forEach(id=>$(id).addEventListener("input",updateOrderPatientPreview));
+$("orderBed").onchange=updateOrderPatientPreview;
+$("addOrder").onclick=addOrder;
+$("bedFilter").onchange=renderOrders;$("statusFilter").onchange=renderOrders;
+$("addPatient").onclick=()=>{
+ let hn=$("newHN").value.trim(),name=$("newName").value.trim(),bed=$("newBed").value;
+ if(!hn||!name||!bed){alert("กรุณากรอก HN ชื่อ และเลือกเตียง");return}
+ if(patients.some(p=>p.hn.toLowerCase()===hn.toLowerCase())){alert("HN นี้มีในระบบแล้ว");return}
+ if(patients.some(p=>p.bed===bed)){alert("เตียงนี้มีผู้ป่วยอยู่แล้ว กรุณาเลือกเตียงว่าง");return}
+ patients.push({hn,name,bed});$("newHN").value="";$("newName").value="";persist();
+};
+$("transferPatient").onchange=updateTransferPreview;
+$("transferBtn").onclick=()=>{
+ let p=patients.find(x=>x.hn===$("transferPatient").value),to=$("transferBed").value;
+ if(!p||!to){alert("กรุณาเลือกผู้ป่วยและเตียงใหม่");return}
+ if(p.bed===to){alert("ผู้ป่วยอยู่เตียงนี้อยู่แล้ว");return}
+ if(patients.some(x=>x.bed.toLowerCase()===to.toLowerCase()&&x.hn!==p.hn)){alert("เตียงปลายทางมีผู้ป่วยอยู่แล้ว กรุณาตรวจสอบเตียงว่าง");return}
+ if(confirm("ยืนยันย้าย "+p.name+" (HN "+p.hn+") จากเตียง "+p.bed+" ไปเตียง "+to+" ใช่หรือไม่? รายการยาทั้งหมดจะยังผูกกับ HN เดิม")){let from=p.bed;p.bed=to;transfers.push({hn:p.hn,name:p.name,from,to,at:new Date().toISOString()});persist()}
+};
+$("copyHandover").onclick=async()=>{try{await navigator.clipboard.writeText($("handoverText").textContent);alert("คัดลอกสรุปแล้ว")}catch(e){alert("คัดลอกไม่สำเร็จ กรุณาเลือกข้อความแล้วคัดลอก")}};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpage").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="patients")renderPatients();if(b.dataset.tab==="handover")renderHandover()});
+const today=new Date();
+$("orderDate").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+$("orderTime").value=new Date().toTimeString().slice(0,5);
+renderAll();
+</script>
+</body>
+</html>
